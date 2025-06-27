@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import LoyaltyOffersTable from './LoyaltyOffersTable';
 import {
   collection,
   getDocs,
@@ -10,6 +11,46 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "./firebaseConfig";
+
+// ✅ NEW COMPONENT: LoyaltyOffers
+function LoyaltyOffers() {
+  const [loyaltyOffers, setLoyaltyOffers] = useState([]);
+
+  useEffect(() => {
+    const fetchLoyalty = async () => {
+      try {
+        const ref = collection(db, "loyaltyOffers"); // loyaltyOffers = new collection ID
+        const q = query(ref, where("active", "==", true));
+        const snapshot = await getDocs(q);
+        const data = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setLoyaltyOffers(data);
+      } catch (err) {
+        console.error("Failed to fetch loyalty offers:", err);
+      }
+    };
+    fetchLoyalty();
+  }, []);
+
+  if (loyaltyOffers.length === 0) {
+    return <p>No loyalty offers available.</p>;
+  }
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+      {loyaltyOffers.map((offer) => (
+        <div key={offer.id} className="bg-yellow-50 border border-yellow-300 p-4 rounded shadow">
+          <h3 className="text-lg font-bold mb-2">{offer.title}</h3>
+          <p className="mb-1">{offer.description}</p>
+          <p className="text-sm text-gray-700">Type: <span className="font-medium">{offer.type}</span></p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 
 export default function LoyaltyAdmin() {
   const [offers, setOffers] = useState([]);
@@ -132,13 +173,15 @@ export default function LoyaltyAdmin() {
     }
   };
 
+  
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <h1 className="text-3xl font-bold mb-6 text-center">Loyalty Program Admin</h1>
-
       {error && <div className="text-red-600 mb-4">{error}</div>}
 
+     {/* POS Offer Form */}
       <form onSubmit={handleSubmit} className="mb-8 bg-white p-4 rounded shadow">
+
         <div className="mb-4">
           <label className="block font-semibold mb-1" htmlFor="title">
             Offer Title *
@@ -154,6 +197,8 @@ export default function LoyaltyAdmin() {
           />
         </div>
 
+
+        
         <div className="mb-4">
           <label className="block font-semibold mb-1" htmlFor="description">
             Description
@@ -184,6 +229,8 @@ export default function LoyaltyAdmin() {
             required
           />
         </div>
+
+
 
         <div className="mb-4">
           <label className="block font-semibold mb-1" htmlFor="items">
@@ -233,8 +280,8 @@ export default function LoyaltyAdmin() {
         </div>
       </form>
 
+      {/* POS Offers Table */}
       <h2 className="text-2xl font-semibold mb-4">Current Offers</h2>
-
       {loading ? (
         <p>Loading offers...</p>
       ) : offers.length === 0 ? (
@@ -282,6 +329,14 @@ export default function LoyaltyAdmin() {
           </tbody>
         </table>
       )}
-    </div>
+      <h2 className="text-2xl font-semibold mt-10 mb-4">Loyaltly Program Offers</h2>
+      <LoyaltyOffersTable />
+
+</div>
+             
   );
 }
+
+  
+
+
