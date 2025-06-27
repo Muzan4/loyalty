@@ -12,48 +12,88 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebaseConfig";
 
-// ✅ NEW COMPONENT: LoyaltyOffers
+
 function LoyaltyOffers() {
   const [loyaltyOffers, setLoyaltyOffers] = useState([]);
+  const [loadingLoyaltyOffers, setLoadingLoyaltyOffers] = useState(true);
+  const [errorLoyaltyOffers, setErrorLoyaltyOffers] = useState(null);
+
+  const fetchLoyalty = async () => {
+    setLoadingLoyaltyOffers(true);
+    try {
+      const ref = collection(db, "loyaltyOffers");
+      // If this component is for admin, fetch all; if for public, add where("active", "==", true)
+      const q = query(ref); // For admin view, fetch all to manage active status
+      const snapshot = await getDocs(q);
+      const data = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setLoyaltyOffers(data);
+      setLoadingLoyaltyOffers(false);
+    } catch (err) {
+      console.error("Failed to fetch loyalty offers:", err);
+      setErrorLoyaltyOffers("Failed to load loyalty offers.");
+      setLoadingLoyaltyOffers(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchLoyalty = async () => {
-      try {
-        const ref = collection(db, "loyaltyOffers"); // loyaltyOffers = new collection ID
-        const q = query(ref, where("active", "==", true));
-        const snapshot = await getDocs(q);
-        const data = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-        setLoyaltyOffers(data);
-      } catch (err) {
-        console.error("Failed to fetch loyalty offers:", err);
-      }
-    };
     fetchLoyalty();
   }, []);
+
+  
+
+  const toggleLoyaltyOfferActiveStatus = async (id, currentStatus) => {
+    try {
+      const docRef = doc(db, "loyaltyOffers", id);
+      await updateDoc(docRef, {
+        active: !currentStatus, // Toggle the 'active' field
+      });
+      fetchLoyalty(); // Refresh the data to show updated status
+    } catch (error) {
+      console.error("Error toggling loyalty offer active status: ", error);
+      alert("Failed to toggle loyalty offer status.");
+    }
+  };
+
+  if (loadingLoyaltyOffers) {
+    return <p>Loading loyalty offers...</p>;
+  }
+
+  if (errorLoyaltyOffers) {
+    return <p className="text-red-600">{errorLoyaltyOffers}</p>;
+  }
 
   if (loyaltyOffers.length === 0) {
     return <p>No loyalty offers available.</p>;
   }
 
-  return (
+
+
+   return (
     <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-      {loyaltyOffers.map((offer) => (
+      {loyaltyOffersTable.map((offer) => (
         <div key={offer.id} className="bg-yellow-50 border border-yellow-300 p-4 rounded shadow">
           <h3 className="text-lg font-bold mb-2">{offer.title}</h3>
           <p className="mb-1">{offer.description}</p>
           <p className="text-sm text-gray-700">Type: <span className="font-medium">{offer.type}</span></p>
+          <div className="mt-2">
+            <button
+              onClick={() => toggleLoyaltyOfferActiveStatus(offer.id, offer.active)}
+              className={`px-2 py-1 rounded text-white text-sm ${ offer.active ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'}`}
+            >
+              {offer.active ? 'Deactivate' : 'Activate'}
+            </button>
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
-
 export default function LoyaltyAdmin() {
-  const [offers, setOffers] = useState([]);
+  const [offers, setOffers] = useState([]); // State for POS Offers
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -63,15 +103,15 @@ export default function LoyaltyAdmin() {
     description: "",
     offerPrice: "",
     items: "",
-    active: true,
+    active: true, // Default to active for new offers
   });
 
   const fetchOffers = async () => {
     setLoading(true);
     try {
       const offersRef = collection(db, "Offers");
-      const q = query(offersRef, where("active", "==", true));
-      const snapshot = await getDocs(q);
+      // Fetch all offers for admin management (including inactive ones)
+      const snapshot = await getDocs(offersRef);
       const data = snapshot.docs.map((doc) => ({
         id: doc.id,
         ...doc.data(),
@@ -172,6 +212,23 @@ export default function LoyaltyAdmin() {
       alert("Failed to save offer");
     }
   };
+
+  // ✅ THIS IS THE MISSING FUNCTION THAT CAUSED "toggleActiveStatus is not defined"
+  // It manages the 'active' status for offers in the "Offers" collection (POS Offers)
+  const toggleActiveStatus = async (id, currentStatus) => {
+    try {
+      const docRef = doc(db, "Offers", id); // Target the "Offers" collection
+      await updateDoc(docRef, {
+        active: !currentStatus, // Toggle the 'active' field
+      });
+      fetchOffers(); // Refresh the data after update
+    } catch (error) {
+      console.error("Error toggling active status for POS offer: ", error);
+      alert("Failed to toggle POS offer status.");
+    }
+  };
+
+
 
   
   return (
@@ -323,6 +380,13 @@ export default function LoyaltyAdmin() {
                   >
                     Delete
                   </button>
+                  <button
+                    onClick={() => toggleActiveStatus(offer.id, offer.isActive)}
+                    className={`px-2 py-1 rounded ${ offer.isActive ? 'bg-red-500' : 'bg-green-500'} text-white`}
+                   >
+                   {offer.isActive ? 'Deactivate' : 'Activate'}
+                   </button>
+
                 </td>
               </tr>
             ))}
