@@ -9,7 +9,7 @@ export default function LoyaltyOffers() {
   const [editedOffer, setEditedOffer] = useState({ title: '', description: '', type: '', active: true });
 
   const fetchOffers = async () => {
-    const querySnapshot = await getDocs(collection(db, 'loyaltyOffers'));
+    const querySnapshot = await getDocs(collection(db, 'spoffers'));
     const offersData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     setOffers(offersData);
   };
@@ -18,7 +18,7 @@ export default function LoyaltyOffers() {
   }, []);
 
   const handleDelete = async (id) => {
-    await deleteDoc(doc(db, 'loyaltyOffers', id));
+    await deleteDoc(doc(db, 'spoffers', id));
     setOffers(offers.filter(offer => offer.id !== id));
   };
 
@@ -28,13 +28,13 @@ export default function LoyaltyOffers() {
   };
 
   const handleSave = async (id) => {
-    await updateDoc(doc(db, 'loyaltyOffers', id), editedOffer);
+    await updateDoc(doc(db, 'spoffers', id), editedOffer);
     setOffers(offers.map(offer => (offer.id === id ? { ...offer, ...editedOffer } : offer)));
     setEditingOfferId(null);
   };
   const toggleActiveStatus = async (id, currentStatus) => {
       try {
-        const docRef = doc(db, "loyaltyOffers", id);
+        const docRef = doc(db, "spoffers", id);
         await updateDoc(docRef, { active: !currentStatus });
         fetchOffers();
       } catch (error) {

@@ -29,7 +29,7 @@ export default function LoyaltyAdmin() {
   const fetchOffers = async () => {
     setLoading(true);
     try {
-      const offersRef = collection(db, "Offers");
+      const offersRef = collection(db, "spoffers");
       const snapshot = await getDocs(offersRef);
       const data = snapshot.docs.map((doc) => ({
         id: doc.id,
@@ -80,7 +80,7 @@ export default function LoyaltyAdmin() {
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this offer?")) return;
     try {
-      await deleteDoc(doc(db, "Offers", id));
+      await deleteDoc(doc(db, "spoffers", id));
       fetchOffers();
     } catch (err) {
       alert("Failed to delete offer");
@@ -104,7 +104,7 @@ export default function LoyaltyAdmin() {
 
     try {
       if (id) {
-        const offerRef = doc(db, "Offers", id);
+        const offerRef = doc(db, "spoffers", id);
         await updateDoc(offerRef, {
           title,
           description,
@@ -113,7 +113,7 @@ export default function LoyaltyAdmin() {
           active,
         });
       } else {
-        const offersRef = collection(db, "Offers");
+        const offersRef = collection(db, "spoffers");
         await addDoc(offersRef, {
           title,
           description,
@@ -131,7 +131,7 @@ export default function LoyaltyAdmin() {
 
   const toggleActiveStatus = async (id, currentStatus) => {
     try {
-      const docRef = doc(db, "Offers", id);
+      const docRef = doc(db, "spoffers", id);
       await updateDoc(docRef, { active: !currentStatus });
       fetchOffers();
     } catch (error) {
