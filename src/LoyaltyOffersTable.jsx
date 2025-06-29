@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { collection, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { db } from './firebaseConfig';
+import './css/LoyaltyOffersTable.css';
 
 export default function LoyaltyOffers() {
   const [offers, setOffers] = useState([]);
   const [editingOfferId, setEditingOfferId] = useState(null);
   const [editedOffer, setEditedOffer] = useState({ title: '', description: '', type: '', active: true });
 
-  useEffect(() => {
-    const fetchOffers = async () => {
-      const querySnapshot = await getDocs(collection(db, 'loyaltyOffers'));
-      const offersData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setOffers(offersData);
-    };
-
+  const fetchOffers = async () => {
+    const querySnapshot = await getDocs(collection(db, 'loyaltyOffers'));
+    const offersData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    setOffers(offersData);
+  };
+    useEffect(() => {
     fetchOffers();
   }, []);
 
@@ -32,88 +32,59 @@ export default function LoyaltyOffers() {
     setOffers(offers.map(offer => (offer.id === id ? { ...offer, ...editedOffer } : offer)));
     setEditingOfferId(null);
   };
+  const toggleActiveStatus = async (id, currentStatus) => {
+      try {
+        const docRef = doc(db, "loyaltyOffers", id);
+        await updateDoc(docRef, { active: !currentStatus });
+        fetchOffers();
+      } catch (error) {
+        console.error("Error toggling active status: ", error);
+        alert("Failed to toggle offer status.");
+      }
+    };
 
   return (
-    <div className="bg-white shadow-md rounded p-4">
-      <table className="min-w-full table-auto border">
+    <div className="lo-container">
+      <table className="lo-table">
         <thead>
-          <tr className="bg-gray-200">
-            <th className="px-4 py-2 border">Title</th>
-            <th className="px-4 py-2 border">Description</th>
-            <th className="px-4 py-2 border">Type</th>
-            <th className="px-4 py-2 border">Active</th>
-            <th className="px-4 py-2 border">Actions</th>
+          <tr className="lo-header-row">
+            <th>Title</th>
+            <th>Description</th>
+            <th>Type</th>
+            <th>Active</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           {offers.map((offer) => (
-            <tr key={offer.id} className="text-center">
+            <tr key={offer.id} className="lo-body-row">
               {editingOfferId === offer.id ? (
                 <>
-                  <td className="border px-4 py-2">
-                    <input
-                      value={editedOffer.title}
-                      onChange={(e) => setEditedOffer({ ...editedOffer, title: e.target.value })}
-                      className="border p-1"
-                    />
-                  </td>
-                  <td className="border px-4 py-2">
-                    <input
-                      value={editedOffer.description}
-                      onChange={(e) => setEditedOffer({ ...editedOffer, description: e.target.value })}
-                      className="border p-1"
-                    />
-                  </td>
-                  <td className="border px-4 py-2">
-                    <input
-                      value={editedOffer.type}
-                      onChange={(e) => setEditedOffer({ ...editedOffer, type: e.target.value })}
-                      className="border p-1"
-                    />
-                  </td>
-                  <td className="border px-4 py-2">
-                    <select
-                      value={editedOffer.active}
-                      onChange={(e) => setEditedOffer({ ...editedOffer, active: e.target.value === 'true' })}
-                      className="border p-1"
-                    >
+                  <td><input value={editedOffer.title} onChange={(e) => setEditedOffer({ ...editedOffer, title: e.target.value })} /></td>
+                  <td><input value={editedOffer.description} onChange={(e) => setEditedOffer({ ...editedOffer, description: e.target.value })} /></td>
+                  <td><input value={editedOffer.type} onChange={(e) => setEditedOffer({ ...editedOffer, type: e.target.value })} /></td>
+                  <td>
+                    <select value={editedOffer.active} onChange={(e) => setEditedOffer({ ...editedOffer, active: e.target.value === 'true' })}>
                       <option value="true">Yes</option>
                       <option value="false">No</option>
                     </select>
                   </td>
-                  <td className="border px-4 py-2">
-                    <button
-                      onClick={() => handleSave(offer.id)}
-                      className="bg-green-500 text-white px-2 py-1 rounded mr-2"
-                    >
-                      Save
-                    </button>
-                    <button
-                      onClick={() => setEditingOfferId(null)}
-                      className="bg-gray-400 text-white px-2 py-1 rounded"
-                    >
-                      Cancel
-                    </button>
+                  <td>
+                    <button className="lo-btn lo-btn-save" onClick={() => handleSave(offer.id)}>Save</button>
+                    <button className="lo-btn lo-btn-cancel" onClick={() => setEditingOfferId(null)}>Cancel</button>
                   </td>
                 </>
               ) : (
                 <>
-                  <td className="border px-4 py-2">{offer.title}</td>
-                  <td className="border px-4 py-2">{offer.description}</td>
-                  <td className="border px-4 py-2">{offer.type}</td>
-                  <td className="border px-4 py-2">{offer.active ? 'Yes' : 'No'}</td>
-                  <td className="border px-4 py-2">
-                    <button
-                      onClick={() => handleEditClick(offer)}
-                      className="bg-blue-500 text-white px-2 py-1 rounded mr-2"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(offer.id)}
-                      className="bg-red-500 text-white px-2 py-1 rounded"
-                    >
-                      Delete
+                  <td>{offer.title}</td>
+                  <td>{offer.description}</td>
+                  <td>{offer.type}</td>
+                  <td>{offer.active ? 'Yes' : 'No'}</td>
+                  <td>
+                    <button className="lo-btn lo-btn-edit" onClick={() => handleEditClick(offer)}>Edit</button>
+                    <button className="lo-btn lo-btn-delete" onClick={() => handleDelete(offer.id)}>Delete</button>
+                    <button onClick={() => toggleActiveStatus(offer.id, offer.active)} className={`btn ${offer.active ? "btn-danger" : "btn-primary"}`}>
+                    {offer.active ? "Deactivate" : "Activate"}
                     </button>
                   </td>
                 </>
